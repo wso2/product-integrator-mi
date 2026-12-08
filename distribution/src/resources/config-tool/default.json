@@ -89,6 +89,7 @@
   "synapse_properties.'opentelemetry.service.name'": "WSO2-SYNAPSE",
   "synapse_properties.'opentelemetry.class'": "org.apache.synapse.aspects.flow.statistics.tracing.opentelemetry.management.OTLPTelemetryManager",
   "synapse_properties.'opentelemetry.protocol'": "grpc",
+  "synapse_properties.'opentelemetry.span.handler'": "message_context",
 
   "synapse_properties.'analytics.enabled'": false,
   "synapse_properties.'analytics.publisher'": "log",
