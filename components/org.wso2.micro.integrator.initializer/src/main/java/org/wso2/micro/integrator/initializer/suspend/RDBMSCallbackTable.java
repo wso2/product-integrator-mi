@@ -203,10 +203,20 @@ final class RDBMSCallbackTable implements CallbackTable {
                     // The connection can be dead. Given back, the pool would hand it out again.
                     throwAway(connection);
                 } else {
+                    boolean reset = true;
                     if (restoreAutoCommit) {
-                        quietly(() -> connection.setAutoCommit(false));
+                        try {
+                            connection.setAutoCommit(false);
+                        } catch (SQLException | RuntimeException e) {
+                            log.warn(String.format(SuspendConstants.LOG_DATABASE_CLEANUP_FAILED, safeText(e)));
+                            reset = false;
+                        }
                     }
-                    giveBack(connection, networkTimeout);
+                    if (reset) {
+                        giveBack(connection, networkTimeout);
+                    } else {
+                        throwAway(connection);
+                    }
                 }
             }
         } catch (SQLException | RuntimeException e) {
@@ -238,9 +248,20 @@ final class RDBMSCallbackTable implements CallbackTable {
         }
     }
 
+    /**
+     * Gives the connection back to the pool with the network timeout it had. A connection whose network
+     * timeout cannot be set back is thrown away, so the pool does not hand it out with the timeout of the
+     * feature.
+     */
     private void giveBack(Connection connection, int networkTimeout) {
         if (networkTimeout != NO_NETWORK_TIMEOUT_SET) {
-            quietly(() -> connection.setNetworkTimeout(CALLING_THREAD, networkTimeout));
+            try {
+                connection.setNetworkTimeout(CALLING_THREAD, networkTimeout);
+            } catch (SQLException | RuntimeException e) {
+                log.warn(String.format(SuspendConstants.LOG_DATABASE_CLEANUP_FAILED, safeText(e)));
+                throwAway(connection);
+                return;
+            }
         }
         quietly(connection::close);
     }

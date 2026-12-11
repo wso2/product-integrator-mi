@@ -124,14 +124,21 @@ public class ServerManagement {
                     }
                 }
                 long start = System.nanoTime();
+                boolean[] failed = new boolean[services.length];
                 while (true) {
                     boolean complete = true;
-                    for (Object service : services) {
+                    for (int i = 0; i < services.length; i++) {
+                        Object service = services[i];
                         try {
                             complete &= ((DrainBeforeShutdownObserver) service).isDrainComplete();
                         } catch (Exception e) {
-                            log.warn("Drain observer [" + service.getClass().getName()
-                                     + "] failed in isDrainComplete, " + e.getMessage(), e);
+                            // An observer that fails is not complete, so the drain goes on to its bound.
+                            complete = false;
+                            if (!failed[i]) {
+                                failed[i] = true;
+                                log.warn("Drain observer [" + service.getClass().getName()
+                                         + "] failed in isDrainComplete, " + e.getMessage(), e);
+                            }
                         }
                     }
                     if (complete) {
