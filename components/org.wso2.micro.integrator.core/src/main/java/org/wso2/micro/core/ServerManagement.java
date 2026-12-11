@@ -41,6 +41,7 @@ import java.util.concurrent.Callable;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
 import javax.management.MBeanServer;
 import javax.management.ObjectName;
 import javax.management.Query;
@@ -84,10 +85,88 @@ public class ServerManagement {
             secMan.checkPermission(new ManagementPermission("control"));
         }
         log.info("Starting to switch to maintenance mode...");
+        drainSuspendedFlows();
         stopTransportListeners();
         pauseInboundEndpoints();
         destroyTransportListeners();
         waitForRequestCompletion();
+    }
+
+    /**
+     * Let the drain observers end their suspended flows while the transport listeners are still up
+     */
+    private void drainSuspendedFlows() {
+        BundleContext bundleContext = dataHolder.getBundleContext();
+        if (bundleContext != null) {
+            @SuppressWarnings("unchecked")
+            ServiceTracker tracker = new ServiceTracker(bundleContext,
+                                                        DrainBeforeShutdownObserver.class.getName(),
+                                                        null);
+            tracker.open();
+            Object[] services = tracker.getServices();
+            if (services != null && services.length > 0) {
+                long bound = 0;
+                for (Object service : services) {
+                    try {
+                        bound = Math.max(bound, ((DrainBeforeShutdownObserver) service).drainBoundMillis());
+                    } catch (Exception e) {
+                        log.warn("Drain observer [" + service.getClass().getName()
+                                 + "] failed in drainBoundMillis, " + e.getMessage(), e);
+                    }
+                }
+                log.info("Starting to drain suspended flows before shutdown, bound " + bound + " ms");
+                for (Object service : services) {
+                    try {
+                        ((DrainBeforeShutdownObserver) service).startDrain();
+                    } catch (Exception e) {
+                        log.warn("Drain observer [" + service.getClass().getName()
+                                 + "] failed in startDrain, " + e.getMessage(), e);
+                    }
+                }
+                long start = System.nanoTime();
+                boolean[] failed = new boolean[services.length];
+                while (true) {
+                    boolean complete = true;
+                    for (int i = 0; i < services.length; i++) {
+                        Object service = services[i];
+                        try {
+                            complete &= ((DrainBeforeShutdownObserver) service).isDrainComplete();
+                        } catch (Exception e) {
+                            // An observer that fails is not complete, so the drain goes on to its bound.
+                            complete = false;
+                            if (!failed[i]) {
+                                failed[i] = true;
+                                log.warn("Drain observer [" + service.getClass().getName()
+                                         + "] failed in isDrainComplete, " + e.getMessage(), e);
+                            }
+                        }
+                    }
+                    if (complete) {
+                        log.info("Drain of suspended flows complete");
+                        break;
+                    }
+                    if (TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - start) >= bound) {
+                        log.warn("Drain of suspended flows ended at the bound");
+                        break;
+                    }
+                    try {
+                        Thread.sleep(200);
+                    } catch (InterruptedException e) {
+                        Thread.currentThread().interrupt();
+                        break;
+                    }
+                }
+                for (Object service : services) {
+                    try {
+                        ((DrainBeforeShutdownObserver) service).finalizeOutcomes();
+                    } catch (Exception e) {
+                        log.warn("Drain observer [" + service.getClass().getName()
+                                 + "] failed in finalizeOutcomes, " + e.getMessage(), e);
+                    }
+                }
+            }
+            tracker.close();
+        }
     }
 
     /**
