@@ -21,7 +21,7 @@
     <parent>
         <groupId>org.wso2</groupId>
         <artifactId>wso2</artifactId>
-        <version>1.7</version>
+        <version>1.8</version>
     </parent>
 
     <modelVersion>4.0.0</modelVersion>
@@ -2528,7 +2528,7 @@
         <repository>
             <id>wso2-nexus</id>
             <name>WSO2 internal Repository</name>
-            <url>https://maven.wso2.org/nexus/repository/wso2-public/</url>
+            <url>https://maven.choreolabs.com/nexus/repository/wso2-public/</url>
             <releases>
                 <enabled>true</enabled>
                 <updatePolicy>daily</updatePolicy>
