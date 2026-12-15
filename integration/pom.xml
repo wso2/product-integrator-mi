@@ -777,7 +777,7 @@
         <ibatis-core.version>3.0</ibatis-core.version>
         <netty.wso2.version>4.2.16.wso2v1</netty.wso2.version>
         <netty.tcnative.version>2.0.53.Final</netty.tcnative.version>
-        <org.eclipse.paho.version>1.2.0</org.eclipse.paho.version>
+        <org.eclipse.paho.version>1.2.1</org.eclipse.paho.version>
         <activemq.version>5.9.1</activemq.version>
         <ca.uhn.hapi.wso2.version>2.4.0.wso2v2</ca.uhn.hapi.wso2.version>
         <cglib.version>2.2</cglib.version>
