@@ -45,6 +45,7 @@ import org.apache.synapse.debug.SynapseDebugInterface;
 import org.apache.synapse.debug.SynapseDebugManager;
 import org.apache.synapse.inbound.InboundEndpoint;
 import org.apache.synapse.mediators.base.SequenceMediator;
+import org.apache.synapse.message.store.impl.suspend.SuspendConstants;
 import org.osgi.framework.BundleContext;
 import org.osgi.framework.ServiceRegistration;
 import org.osgi.service.cm.ConfigurationAdmin;
@@ -74,6 +75,7 @@ import org.wso2.micro.integrator.initializer.services.SynapseEnvironmentService;
 import org.wso2.micro.integrator.initializer.services.SynapseEnvironmentServiceImpl;
 import org.wso2.micro.integrator.initializer.services.SynapseRegistrationsService;
 import org.wso2.micro.integrator.initializer.services.SynapseRegistrationsServiceImpl;
+import org.wso2.micro.integrator.initializer.suspend.SuspendStoreSetup;
 import org.wso2.micro.integrator.initializer.utils.ConfigurationHolder;
 import org.wso2.micro.integrator.initializer.utils.SynapseArtifactInitUtils;
 import org.wso2.micro.integrator.ndatasource.core.DataSourceService;
@@ -160,6 +162,16 @@ public class ServiceBusInitializer {
                 configCtxSvc.getServerConfigContext().setProperty("mediation.event.broker", eventBroker);
             }
 */
+            try {
+                SuspendStoreSetup.startLocal(bndCtx);
+            } catch (Throwable t) {
+                log.error(String.format(SuspendConstants.LOG_SETUP_FAILED, t.getMessage()), t);
+            }
+            try {
+                SuspendStoreSetup.startDatabase(dataSourceService);
+            } catch (Throwable t) {
+                log.error(String.format(SuspendConstants.LOG_SETUP_FAILED, t.getMessage()), t);
+            }
             // Initialize Synapse
             ServerContextInformation contextInfo = initESB("default");
             ServiceRegistration synCfgRegistration = null;
@@ -311,6 +323,11 @@ public class ServiceBusInitializer {
         }
         serverManager.stop();
         serverManager.shutdown();
+        try {
+            SuspendStoreSetup.stop();
+        } catch (Throwable t) {
+            log.error(String.format(SuspendConstants.LOG_SETUP_FAILED, t.getMessage()), t);
+        }
     }
 
     private void initPersistence(SynapseConfigurationService synCfgSvc, String configName) throws AxisFault {
