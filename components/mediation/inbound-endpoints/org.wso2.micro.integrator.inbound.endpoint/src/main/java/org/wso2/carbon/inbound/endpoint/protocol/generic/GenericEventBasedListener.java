@@ -43,7 +43,6 @@ public class GenericEventBasedListener extends InboundOneTimeTriggerEventBasedPr
     private String onErrorSeq;
     private String classImpl;
     private boolean sequential;
-    private boolean startInPausedMode;
     private static final Log log = LogFactory.getLog(GenericEventBasedListener.class);
 
     private static final String ENDPOINT_POSTFIX = "CLASS" + COMMON_ENDPOINT_POSTFIX;

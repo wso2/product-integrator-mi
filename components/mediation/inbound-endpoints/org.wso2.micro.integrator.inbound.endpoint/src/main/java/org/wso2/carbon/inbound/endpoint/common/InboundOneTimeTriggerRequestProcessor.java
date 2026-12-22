@@ -72,6 +72,7 @@ public abstract class InboundOneTimeTriggerRequestProcessor implements InboundRe
             taskDescription.setIntervalInMs(true);
             taskDescription.addResource(TaskDescription.INSTANCE, task);
             taskDescription.addResource(TaskDescription.CLASSNAME, task.getClass().getName());
+            taskDescription.setStartInPausedMode(startInPausedMode);
             taskDescription.addProperty(TaskConstants.SKIP_START_IN_PAUSED_MODE_ASSIGNMENT, "true");
             startUpController = new StartUpController();
             startUpController.setTaskDescription(taskDescription);
